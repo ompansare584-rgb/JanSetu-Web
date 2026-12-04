@@ -8,6 +8,8 @@ import { type FirebaseStorage, getStorage } from 'firebase/storage';
 const DEFAULT_PROJECT_ID = 'gen-lang-client-0384744545';
 const DEFAULT_DATABASE_ID = 'ai-studio-android-jansetu-af8663c9-c657-4ab7-ab57-d87c64bd00e1';
 const DEFAULT_STORAGE_BUCKET = 'gen-lang-client-0384744545.firebasestorage.app';
+const DEFAULT_MESSAGING_SENDER_ID = '321100812093';
+const DEFAULT_APP_ID = '1:321100812093:web:3062b1fa7d721f8db23f54';
 const RUNTIME_CONFIG_STORAGE_KEY = 'jansetu_firebase_web_config';
 
 export interface RuntimeFirebaseWebConfig {
@@ -16,7 +18,7 @@ export interface RuntimeFirebaseWebConfig {
   projectId?: string;
   storageBucket?: string;
   messagingSenderId?: string;
-  appId: string;
+  appId?: string;
   databaseId?: string;
   recaptchaSiteKey?: string;
 }
@@ -54,8 +56,11 @@ function resolveEffectiveConfig() {
     messagingSenderId:
       (import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID ?? '').trim() ||
       runtime.messagingSenderId?.trim() ||
-      '',
-    appId: (import.meta.env.VITE_FIREBASE_APP_ID ?? '').trim() || runtime.appId?.trim() || '',
+      DEFAULT_MESSAGING_SENDER_ID,
+    appId:
+      (import.meta.env.VITE_FIREBASE_APP_ID ?? '').trim() ||
+      runtime.appId?.trim() ||
+      DEFAULT_APP_ID,
     databaseId:
       (import.meta.env.VITE_FIREBASE_DATABASE_ID ?? '').trim() ||
       runtime.databaseId?.trim() ||

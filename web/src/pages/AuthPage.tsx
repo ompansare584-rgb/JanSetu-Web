@@ -24,10 +24,10 @@ export function AuthPage() {
     configureFirebaseRuntime,
   } = useJanSetu();
 
-  const [showConfigForm, setShowConfigForm] = useState(false);
+  const [showConfigForm, setShowConfigForm] = useState(!firebaseConfigured);
   const [apiKeyInput, setApiKeyInput] = useState('');
-  const [appIdInput, setAppIdInput] = useState('');
-  const [senderIdInput, setSenderIdInput] = useState('');
+  const [appIdInput, setAppIdInput] = useState('1:321100812093:web:3062b1fa7d721f8db23f54');
+  const [senderIdInput, setSenderIdInput] = useState('321100812093');
   const [recaptchaInput, setRecaptchaInput] = useState('');
   const [configError, setConfigError] = useState<string | null>(null);
 
@@ -37,14 +37,14 @@ export function AuthPage() {
     e.preventDefault();
     const cleanKey = apiKeyInput.trim();
     const cleanAppId = appIdInput.trim();
-    if (!cleanKey || !cleanAppId) {
-      setConfigError('Firebase Web API Key and App ID are required.');
+    if (!cleanKey) {
+      setConfigError('Firebase Web API Key is required.');
       return;
     }
     setConfigError(null);
     configureFirebaseRuntime({
       apiKey: cleanKey,
-      appId: cleanAppId,
+      appId: cleanAppId || undefined,
       messagingSenderId: senderIdInput.trim() || undefined,
       recaptchaSiteKey: recaptchaInput.trim() || undefined,
     });
@@ -112,11 +112,10 @@ export function AuthPage() {
               <div className="flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 text-amberText shrink-0 mt-0.5" />
                 <div className="text-xs text-[#78350F] leading-relaxed">
-                  <p className="font-bold">Firebase Web Credentials Required</p>
+                  <p className="font-bold">Connect Firebase Web API Key</p>
                   <p className="mt-0.5">
-                    Set <code>VITE_FIREBASE_*</code> in <code>web/.env</code> (or AI Studio
-                    Secrets) for project <code>gen-lang-client-0384744545</code>, or connect
-                    below for this browser session.
+                    Add <code>VITE_FIREBASE_API_KEY</code> in AI Studio <strong>Secrets</strong>{' '}
+                    for persistent access, or paste your Firebase Web API key below for this browser.
                   </p>
                 </div>
               </div>
@@ -127,23 +126,24 @@ export function AuthPage() {
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
               >
                 <KeyRound className="w-3.5 h-3.5" />
-                {showConfigForm ? 'Hide Web Config Form' : 'Enter Firebase Web Config'}
+                {showConfigForm ? 'Hide Key Form' : 'Enter Firebase Web API Key'}
               </button>
 
               {showConfigForm && (
                 <form onSubmit={handleSaveConfig} className="space-y-2 pt-1">
                   <input
-                    type="text"
+                    type="password"
                     value={apiKeyInput}
                     onChange={(e) => setApiKeyInput(e.target.value)}
-                    placeholder="Web API Key *"
+                    placeholder="Firebase Web API Key *"
+                    autoComplete="off"
                     className="w-full h-9 rounded-lg border border-borderLight bg-white px-2.5 text-xs text-textPrimary focus:outline-none focus:border-primary"
                   />
                   <input
                     type="text"
                     value={appIdInput}
                     onChange={(e) => setAppIdInput(e.target.value)}
-                    placeholder="Web App ID (1:...:web:...) *"
+                    placeholder="Web App ID (1:...:web:...)"
                     className="w-full h-9 rounded-lg border border-borderLight bg-white px-2.5 text-xs text-textPrimary focus:outline-none focus:border-primary"
                   />
                   <input
