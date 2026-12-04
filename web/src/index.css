@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --js-primary: #2457D6;
+  --js-deep-blue: #183B75;
+  --js-dark-navy: #0F172A;
+  --js-teal-accent: #0D9488;
+  --js-main-bg: #F5F7FB;
+  --js-card-bg: #FFFFFF;
+  --js-text-primary: #172033;
+  --js-text-secondary: #667085;
+  --js-border-light: #E5EAF2;
+  --js-blue-tint: #EFF4FF;
+  --js-teal-tint: #F0FDFA;
+  --js-green-tint: #DCFCE7;
+  --js-green-text: #15803D;
+  --js-amber-tint: #FEF3C7;
+  --js-amber-text: #D97706;
+  --js-red-tint: #FEE2E2;
+  --js-red-text: #DC2626;
+  --js-slate-tint: #F1F5F9;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--js-main-bg);
+    color: var(--js-text-primary);
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  }
+}
+
+.jansetu-card {
+  background-color: var(--js-card-bg);
+  border: 1px solid var(--js-border-light);
+  border-radius: 16px;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

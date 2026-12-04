@@ -1,0 +1,248 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated citizen or municipal administrator profile stored in Firestore without private phone/email PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "displayName": { "type": "string", "description": "Display name shown in profile." },
+        "role": { "type": "string", "enum": ["citizen", "admin"], "description": "Role for access control." },
+        "preferredLanguage": { "type": "string", "enum": ["en", "hi", "mr"], "description": "Preferred UI language code." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "displayName", "role", "createdAt"]
+    },
+    "PrivateUserContact": {
+      "title": "PrivateUserContact",
+      "description": "PII-isolated private contact information owned by the user and accessible only to owner or admins.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "updatedAt"]
+    },
+    "AdminGrant": {
+      "title": "AdminGrant",
+      "description": "Trusted administrator grant document keyed by UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "department": { "type": "string" },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "grantedAt"]
+    },
+    "Department": {
+      "title": "Department",
+      "description": "Municipal department responsible for civic infrastructure categories.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["code", "name", "active"]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "Publicly trackable civic infrastructure complaint without PII or internal staff notes.",
+      "type": "object",
+      "properties": {
+        "trackingId": { "type": "string", "description": "Human-readable JanSetu tracking ID e.g. JS-2026-0001." },
+        "reporterUid": { "type": "string", "description": "Firebase Auth UID of submitting citizen." },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": ["ROADS", "SANITATION", "WATER_DRAINAGE", "ELECTRICITY", "PUBLIC_SPACES", "OTHER"]
+        },
+        "subcategory": { "type": "string" },
+        "locality": { "type": "string" },
+        "ward": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "photoUris": { "type": "array" },
+        "resolutionPhotoUri": { "type": "string" },
+        "resolutionNote": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["SUBMITTED", "UNDER_REVIEW", "VERIFIED", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "REJECTED"]
+        },
+        "rejectionReason": { "type": "string" },
+        "suggestedPriority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "officerPriorityOverride": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "assignedDepartment": { "type": "string" },
+        "clusterId": { "type": "string" },
+        "duplicateOfId": { "type": "string" },
+        "isPublic": { "type": "boolean" },
+        "aiAnalysis": { "type": "object" },
+        "timeline": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "trackingId",
+        "reporterUid",
+        "title",
+        "description",
+        "category",
+        "locality",
+        "status",
+        "suggestedPriority",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ComplaintPrivateContact": {
+      "title": "ComplaintPrivateContact",
+      "description": "PII-isolated citizen contact attached to a specific complaint; readable only by complaint owner or admins.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string" },
+        "contactValue": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterUid", "contactValue", "createdAt"]
+    },
+    "InternalNote": {
+      "title": "InternalNote",
+      "description": "Officer-only internal review note never exposed to citizens.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "authorName", "note", "createdAt"]
+    },
+    "CitizenFeedback": {
+      "title": "CitizenFeedback",
+      "description": "Post-resolution citizen satisfaction feedback.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string" },
+        "rating": { "type": "integer" },
+        "resolvedConfirmed": { "type": "boolean" },
+        "comment": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterUid", "rating", "resolvedConfirmed", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable admin audit trail entry.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorName": { "type": "string" },
+        "action": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorName", "action", "details", "createdAt"]
+    },
+    "IssueCluster": {
+      "title": "IssueCluster",
+      "description": "Community issue cluster aggregating related complaints by location, category, and similarity.",
+      "type": "object",
+      "properties": {
+        "clusterCode": { "type": "string" },
+        "title": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": ["ROADS", "SANITATION", "WATER_DRAINAGE", "ELECTRICITY", "PUBLIC_SPACES", "OTHER"]
+        },
+        "areaLabel": { "type": "string" },
+        "ward": { "type": "string" },
+        "centroidLat": { "type": "number" },
+        "centroidLng": { "type": "number" },
+        "complaintIds": { "type": "array" },
+        "reportCount": { "type": "integer" },
+        "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "status": { "type": "string", "enum": ["OPEN", "CONFIRMED_DUPLICATE", "IN_PROGRESS", "RESOLVED", "DISMISSED"] },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "clusterCode",
+        "title",
+        "category",
+        "areaLabel",
+        "complaintIds",
+        "reportCount",
+        "severity",
+        "status",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Optional civic service announcement managed by administrators.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "message", "active", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and role metadata."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/PrivateUserContact" },
+      "description": "Private PII contact data isolated per user."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminGrant" },
+      "description": "Trusted admin role grants."
+    },
+    "/departments/{deptId}": {
+      "schema": { "$ref": "#/entities/Department" },
+      "description": "Civic administration departments."
+    },
+    "/complaints/{complaintId}": {
+      "schema": { "$ref": "#/entities/Complaint" },
+      "description": "City-wide civic infrastructure complaints (public tracking safe, zero PII/internal notes)."
+    },
+    "/complaints/{complaintId}/private_contact/{contactId}": {
+      "schema": { "$ref": "#/entities/ComplaintPrivateContact" },
+      "description": "PII-protected citizen contact attached to a complaint."
+    },
+    "/complaints/{complaintId}/internal_notes/{noteId}": {
+      "schema": { "$ref": "#/entities/InternalNote" },
+      "description": "Officer-only internal review notes."
+    },
+    "/complaints/{complaintId}/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/CitizenFeedback" },
+      "description": "Post-resolution citizen feedback."
+    },
+    "/complaints/{complaintId}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Tamper-evident admin audit log."
+    },
+    "/issue_clusters/{clusterId}": {
+      "schema": { "$ref": "#/entities/IssueCluster" },
+      "description": "Aggregated civic issue clusters and community report counts."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Optional civic announcements."
+    }
+  }
+}

@@ -1,0 +1,51 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Global Default-Deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('admin' in request.auth.token && request.auth.token.admin == true) ||
+        firestore.exists(/databases/ai-studio-android-jansetu-af8663c9-c657-4ab7-ab57-d87c64bd00e1/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidImageUpload() {
+      return request.resource != null &&
+             request.resource.size > 0 &&
+             request.resource.size <= 5 * 1024 * 1024 &&
+             request.resource.contentType != null &&
+             request.resource.contentType.matches('image/.*');
+    }
+
+    // Citizen complaint evidence images uploaded by the authenticated reporter
+    match /complaints/{reporterUid}/{complaintId}/{fileName} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() &&
+                               request.auth.uid == reporterUid &&
+                               fileName.size() >= 1 &&
+                               fileName.size() <= 128 &&
+                               isValidImageUpload();
+      allow delete: if isSignedIn() &&
+                       (request.auth.uid == reporterUid || isAdmin());
+    }
+
+    // Administrator resolution evidence images uploaded by verified admins
+    match /resolutions/{complaintId}/{fileName} {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin() &&
+                               fileName.size() >= 1 &&
+                               fileName.size() <= 128 &&
+                               isValidImageUpload();
+      allow delete: if isAdmin();
+    }
+  }
+}

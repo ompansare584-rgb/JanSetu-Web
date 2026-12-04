@@ -1,0 +1,383 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED PRIMITIVES ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        ('admin' in request.auth.token && request.auth.token.admin == true)
+      );
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['ROADS', 'SANITATION', 'WATER_DRAINAGE', 'ELECTRICITY', 'PUBLIC_SPACES', 'OTHER'];
+    }
+
+    function isValidStatus(status) {
+      return status in ['SUBMITTED', 'UNDER_REVIEW', 'VERIFIED', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'REJECTED'];
+    }
+
+    function isValidPriority(priority) {
+      return priority in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.role in ['citizen', 'admin'] &&
+             (!('preferredLanguage' in data) || data.preferredLanguage == null || data.preferredLanguage in ['en', 'hi', 'mr']) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             (!('updatedAt' in data) || data.updatedAt == null || (data.updatedAt is timestamp && data.updatedAt <= request.time));
+    }
+
+    function isValidPrivateUserContact(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 200)) &&
+             (!('phone' in data) || data.phone == null || (data.phone is string && data.phone.size() <= 40)) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPhotoUriList(uris) {
+      return uris is list &&
+             uris.size() <= 5 &&
+             (uris.size() < 1 || (uris[0] is string && uris[0].size() <= 1000)) &&
+             (uris.size() < 2 || (uris[1] is string && uris[1].size() <= 1000)) &&
+             (uris.size() < 3 || (uris[2] is string && uris[2].size() <= 1000)) &&
+             (uris.size() < 4 || (uris[3] is string && uris[3].size() <= 1000)) &&
+             (uris.size() < 5 || (uris[4] is string && uris[4].size() <= 1000));
+    }
+
+    function isValidComplaint(data) {
+      return data.trackingId is string && data.trackingId.size() >= 4 && data.trackingId.size() <= 40 &&
+             data.reporterUid is string && data.reporterUid.size() >= 1 && data.reporterUid.size() <= 128 &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 160 &&
+             data.description is string && data.description.size() >= 10 && data.description.size() <= 2000 &&
+             isValidCategory(data.category) &&
+             (!('subcategory' in data) || data.subcategory == null || (data.subcategory is string && data.subcategory.size() <= 100)) &&
+             data.locality is string && data.locality.size() >= 2 && data.locality.size() <= 240 &&
+             (!('ward' in data) || data.ward == null || (data.ward is string && data.ward.size() <= 120)) &&
+             (!('latitude' in data) || data.latitude == null || (data.latitude is number && data.latitude >= -90.0 && data.latitude <= 90.0)) &&
+             (!('longitude' in data) || data.longitude == null || (data.longitude is number && data.longitude >= -180.0 && data.longitude <= 180.0)) &&
+             (!('photoUris' in data) || data.photoUris == null || isValidPhotoUriList(data.photoUris)) &&
+             (!('resolutionPhotoUri' in data) || data.resolutionPhotoUri == null || (data.resolutionPhotoUri is string && data.resolutionPhotoUri.size() <= 1000)) &&
+             (!('resolutionNote' in data) || data.resolutionNote == null || (data.resolutionNote is string && data.resolutionNote.size() <= 1000)) &&
+             isValidStatus(data.status) &&
+             (!('rejectionReason' in data) || data.rejectionReason == null || (data.rejectionReason is string && data.rejectionReason.size() <= 500)) &&
+             (data.status != 'REJECTED' || ('rejectionReason' in data && data.rejectionReason is string && data.rejectionReason.size() >= 5)) &&
+             isValidPriority(data.suggestedPriority) &&
+             (!('officerPriorityOverride' in data) || data.officerPriorityOverride == null || isValidPriority(data.officerPriorityOverride)) &&
+             (!('assignedDepartment' in data) || data.assignedDepartment == null || (data.assignedDepartment is string && data.assignedDepartment.size() <= 120)) &&
+             (!('clusterId' in data) || data.clusterId == null || (data.clusterId is string && data.clusterId.size() <= 128)) &&
+             (!('duplicateOfId' in data) || data.duplicateOfId == null || (data.duplicateOfId is string && data.duplicateOfId.size() <= 128)) &&
+             data.isPublic is bool &&
+             (!('aiAnalysis' in data) || data.aiAnalysis == null || data.aiAnalysis is map) &&
+             (!('timeline' in data) || data.timeline == null || (data.timeline is list && data.timeline.size() <= 50)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidComplaintPrivateContact(data) {
+      return data.reporterUid is string && data.reporterUid.size() >= 1 && data.reporterUid.size() <= 128 &&
+             data.contactValue is string && data.contactValue.size() >= 3 && data.contactValue.size() <= 200 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidInternalNote(data) {
+      return data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+             data.note is string && data.note.size() >= 2 && data.note.size() <= 1500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCitizenFeedback(data) {
+      return data.reporterUid is string && data.reporterUid.size() >= 1 && data.reporterUid.size() <= 128 &&
+             data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+             data.resolvedConfirmed is bool &&
+             (!('comment' in data) || data.comment == null || (data.comment is string && data.comment.size() <= 600)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAuditLog(data) {
+      return data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+             data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100 &&
+             data.action is string && data.action.size() >= 2 && data.action.size() <= 100 &&
+             data.details is string && data.details.size() >= 2 && data.details.size() <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidIssueCluster(data) {
+      return data.clusterCode is string && data.clusterCode.size() >= 3 && data.clusterCode.size() <= 64 &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 160 &&
+             isValidCategory(data.category) &&
+             data.areaLabel is string && data.areaLabel.size() >= 2 && data.areaLabel.size() <= 200 &&
+             (!('ward' in data) || data.ward == null || (data.ward is string && data.ward.size() <= 120)) &&
+             (!('centroidLat' in data) || data.centroidLat == null || (data.centroidLat is number && data.centroidLat >= -90.0 && data.centroidLat <= 90.0)) &&
+             (!('centroidLng' in data) || data.centroidLng == null || (data.centroidLng is number && data.centroidLng >= -180.0 && data.centroidLng <= 180.0)) &&
+             data.complaintIds is list && data.complaintIds.size() <= 50 &&
+             (data.complaintIds.size() == 0 || data.complaintIds[0] is string) &&
+             data.reportCount is int && data.reportCount >= 1 && data.reportCount <= 10000 &&
+             isValidPriority(data.severity) &&
+             data.status in ['OPEN', 'CONFIRMED_DUPLICATE', 'IN_PROGRESS', 'RESOLVED', 'DISMISSED'] &&
+             data.isPublic is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+             data.message is string && data.message.size() >= 2 && data.message.size() <= 1000 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- COLLECTIONS ---
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      // Prevent self-assigned admin privilege escalation
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().role == 'citizen' &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'role', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'role', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         (isOwner(userId) &&
+                          incoming().role == existing().role &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredLanguage', 'updatedAt']))
+                       );
+
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(userId) && isValidId(docId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'email', 'phone', 'updatedAt']) &&
+                         isValidPrivateUserContact(incoming());
+        allow update: if isValidId(userId) && isValidId(docId) &&
+                         isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         isValidPrivateUserContact(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /departments/{deptId} {
+      allow get: if isValidId(deptId) && isSignedIn() && existing().active == true;
+      allow list: if isSignedIn() && resource.data.active == true;
+      allow create, update, delete: if isValidId(deptId) && isAdmin();
+    }
+
+    match /complaints/{complaintId} {
+      // Strictly NO PII or internal officer notes reside on this document
+      allow get: if isValidId(complaintId) && isSignedIn() && (
+        existing().reporterUid == request.auth.uid ||
+        existing().isPublic == true ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.reporterUid == request.auth.uid ||
+        resource.data.isPublic == true ||
+        isAdmin()
+      );
+
+      allow create: if isValidId(complaintId) &&
+                       isSignedIn() &&
+                       incoming().reporterUid == request.auth.uid &&
+                       incoming().status == 'SUBMITTED' &&
+                       incoming().isPublic == true &&
+                       !('officerPriorityOverride' in incoming()) &&
+                       !('rejectionReason' in incoming()) &&
+                       incoming().keys().hasAll([
+                         'trackingId', 'reporterUid', 'title', 'description',
+                         'category', 'locality', 'status', 'suggestedPriority',
+                         'isPublic', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'trackingId', 'reporterUid', 'title', 'description',
+                         'category', 'subcategory', 'locality', 'ward',
+                         'latitude', 'longitude', 'photoUris', 'resolutionPhotoUri',
+                         'resolutionNote', 'status', 'rejectionReason',
+                         'suggestedPriority', 'officerPriorityOverride',
+                         'assignedDepartment', 'clusterId', 'duplicateOfId',
+                         'isPublic', 'aiAnalysis', 'timeline', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidComplaint(incoming());
+
+      allow update: if isValidId(complaintId) &&
+                       isSignedIn() &&
+                       isValidComplaint(incoming()) &&
+                       incoming().trackingId == existing().trackingId &&
+                       incoming().reporterUid == existing().reporterUid &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Admin Tier: full triage, status workflow, category/department/priority override, resolution, duplicate link
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+                           'category', 'subcategory', 'status', 'rejectionReason',
+                           'officerPriorityOverride', 'assignedDepartment', 'clusterId',
+                           'duplicateOfId', 'resolutionPhotoUri', 'resolutionNote',
+                           'timeline', 'isPublic', 'updatedAt'
+                         ])) ||
+                         // Citizen Reporter Tier: edit own report ONLY while still SUBMITTED (locked once reviewed or terminal)
+                         (existing().reporterUid == request.auth.uid &&
+                          existing().status == 'SUBMITTED' &&
+                          incoming().status == existing().status &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'title', 'description', 'locality', 'ward', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isValidId(complaintId) && isAdmin();
+
+      // PII-Isolated Private Contact subcollection
+      match /private_contact/{contactId} {
+        allow get: if isValidId(complaintId) && isValidId(contactId) && isSignedIn() && (
+          existing().reporterUid == request.auth.uid || isAdmin()
+        );
+        allow list: if isSignedIn() && (
+          resource.data.reporterUid == request.auth.uid || isAdmin()
+        );
+        allow create: if isValidId(complaintId) && isValidId(contactId) &&
+                         isSignedIn() &&
+                         incoming().reporterUid == request.auth.uid &&
+                         exists(/databases/$(database)/documents/complaints/$(complaintId)) &&
+                         get(/databases/$(database)/documents/complaints/$(complaintId)).data.reporterUid == request.auth.uid &&
+                         incoming().keys().hasAll(['reporterUid', 'contactValue', 'createdAt']) &&
+                         incoming().keys().hasOnly(['reporterUid', 'contactValue', 'createdAt']) &&
+                         isValidComplaintPrivateContact(incoming());
+        allow update: if false;
+        allow delete: if isValidId(complaintId) && isValidId(contactId) && (isOwner(existing().reporterUid) || isAdmin());
+      }
+
+      // Officer-Only Internal Notes subcollection (zero citizen visibility)
+      match /internal_notes/{noteId} {
+        allow get, list: if isAdmin();
+        allow create: if isValidId(complaintId) && isValidId(noteId) &&
+                         isAdmin() &&
+                         incoming().authorUid == request.auth.uid &&
+                         exists(/databases/$(database)/documents/complaints/$(complaintId)) &&
+                         incoming().keys().hasAll(['authorUid', 'authorName', 'note', 'createdAt']) &&
+                         incoming().keys().hasOnly(['authorUid', 'authorName', 'note', 'createdAt']) &&
+                         isValidInternalNote(incoming());
+        allow update, delete: if false;
+      }
+
+      // Citizen Post-Resolution Feedback subcollection
+      match /feedback/{feedbackId} {
+        allow get: if isValidId(complaintId) && isValidId(feedbackId) && isSignedIn() && (
+          existing().reporterUid == request.auth.uid || isAdmin()
+        );
+        allow list: if isSignedIn() && (
+          resource.data.reporterUid == request.auth.uid || isAdmin()
+        );
+        allow create: if isValidId(complaintId) && isValidId(feedbackId) &&
+                         isSignedIn() &&
+                         incoming().reporterUid == request.auth.uid &&
+                         exists(/databases/$(database)/documents/complaints/$(complaintId)) &&
+                         get(/databases/$(database)/documents/complaints/$(complaintId)).data.reporterUid == request.auth.uid &&
+                         get(/databases/$(database)/documents/complaints/$(complaintId)).data.status == 'RESOLVED' &&
+                         incoming().keys().hasAll(['reporterUid', 'rating', 'resolvedConfirmed', 'createdAt']) &&
+                         incoming().keys().hasOnly(['reporterUid', 'rating', 'resolvedConfirmed', 'comment', 'createdAt']) &&
+                         isValidCitizenFeedback(incoming());
+        allow update, delete: if false;
+      }
+
+      // Immutable Admin Audit Log subcollection
+      match /audit_logs/{logId} {
+        allow get, list: if isAdmin();
+        allow create: if isValidId(complaintId) && isValidId(logId) &&
+                         isAdmin() &&
+                         incoming().actorUid == request.auth.uid &&
+                         exists(/databases/$(database)/documents/complaints/$(complaintId)) &&
+                         incoming().keys().hasAll(['actorUid', 'actorName', 'action', 'details', 'createdAt']) &&
+                         incoming().keys().hasOnly(['actorUid', 'actorName', 'action', 'details', 'createdAt']) &&
+                         isValidAuditLog(incoming());
+        allow update, delete: if false;
+      }
+    }
+
+    match /issue_clusters/{clusterId} {
+      allow get: if isValidId(clusterId) && isSignedIn() && (existing().isPublic == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.isPublic == true || isAdmin());
+      allow create: if isValidId(clusterId) &&
+                       isSignedIn() &&
+                       incoming().isPublic == true &&
+                       incoming().keys().hasAll([
+                         'clusterCode', 'title', 'category', 'areaLabel',
+                         'complaintIds', 'reportCount', 'severity', 'status',
+                         'isPublic', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'clusterCode', 'title', 'category', 'areaLabel', 'ward',
+                         'centroidLat', 'centroidLng', 'complaintIds', 'reportCount',
+                         'severity', 'status', 'isPublic', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidIssueCluster(incoming());
+      allow update: if isValidId(clusterId) &&
+                       isSignedIn() &&
+                       isValidIssueCluster(incoming()) &&
+                       incoming().clusterCode == existing().clusterCode &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         (existing().isPublic == true &&
+                          incoming().status == existing().status &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'complaintIds', 'reportCount', 'severity', 'updatedAt'
+                          ]))
+                       );
+      allow delete: if isValidId(clusterId) && isAdmin();
+    }
+
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && isSignedIn() && (existing().active == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.active == true || isAdmin());
+      allow create, update, delete: if isValidId(announcementId) && isAdmin() && isValidAnnouncement(incoming());
+    }
+  }
+}
