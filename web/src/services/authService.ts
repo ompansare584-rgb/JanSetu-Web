@@ -60,6 +60,15 @@ export async function signInWithGoogle(): Promise<FirebaseUser | null> {
       await signInWithRedirect(auth, googleProvider);
       return null;
     }
+    if (code === 'auth/unauthorized-domain') {
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+      throw new Error(
+        `Domain "${host}" is not authorized for Google Sign-In. Add it in Firebase Console → Authentication → Settings → Authorized domains.`,
+      );
+    }
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      throw new Error('Sign-in popup was closed before completing.');
+    }
     throw err;
   }
 }

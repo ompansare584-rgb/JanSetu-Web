@@ -8,7 +8,11 @@ import {
   signOutGoogle,
   subscribeToFirebaseAuth,
 } from '../services/authService';
-import { isFirebaseConfigured } from '../services/firebaseClient';
+import {
+  isFirebaseConfigured,
+  type RuntimeFirebaseWebConfig,
+  saveRuntimeFirebaseConfig,
+} from '../services/firebaseClient';
 import { startAuthenticatedSync } from '../services/repository';
 import {
   type AppLanguageCode,
@@ -41,6 +45,7 @@ interface JanSetuContextValue {
   signOut: () => Promise<void>;
   refreshSync: () => void;
   getComplaintById: (idOrDocId: string) => Complaint | undefined;
+  configureFirebaseRuntime: (config: RuntimeFirebaseWebConfig) => void;
 }
 
 const JanSetuContext = createContext<JanSetuContextValue | null>(null);
@@ -56,7 +61,9 @@ function readSavedLanguage(): AppLanguageCode {
 }
 
 export function JanSetuProvider({ children }: { children: React.ReactNode }) {
-  const firebaseConfigured = useMemo(() => isFirebaseConfigured(), []);
+  const [firebaseConfigured, setFirebaseConfigured] = useState<boolean>(() =>
+    isFirebaseConfigured(),
+  );
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [user, setUser] = useState<JanSetuUser | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(firebaseConfigured);
@@ -199,6 +206,12 @@ export function JanSetuProvider({ children }: { children: React.ReactNode }) {
     [complaints],
   );
 
+  const configureFirebaseRuntime = useCallback((config: RuntimeFirebaseWebConfig) => {
+    saveRuntimeFirebaseConfig(config);
+    setAuthError(null);
+    setFirebaseConfigured(isFirebaseConfigured());
+  }, []);
+
   const value = useMemo<JanSetuContextValue>(
     () => ({
       firebaseConfigured,
@@ -220,6 +233,7 @@ export function JanSetuProvider({ children }: { children: React.ReactNode }) {
       signOut,
       refreshSync,
       getComplaintById,
+      configureFirebaseRuntime,
     }),
     [
       firebaseConfigured,
@@ -241,6 +255,7 @@ export function JanSetuProvider({ children }: { children: React.ReactNode }) {
       signOut,
       refreshSync,
       getComplaintById,
+      configureFirebaseRuntime,
     ],
   );
 

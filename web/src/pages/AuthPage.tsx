@@ -1,10 +1,12 @@
+import { useState } from 'react';
 import {
+  AlertCircle,
   Building2,
+  KeyRound,
   LogIn,
   Shield,
   ShieldCheck,
   Sparkles,
-  AlertCircle,
 } from 'lucide-react';
 import { useJanSetu } from '../context/JanSetuContext';
 import { APP_LANGUAGES, t } from '../localization/translations';
@@ -18,9 +20,35 @@ export function AuthPage() {
     signingIn,
     authError,
     signIn,
+    configureFirebaseRuntime,
   } = useJanSetu();
 
+  const [showConfigForm, setShowConfigForm] = useState(false);
+  const [apiKeyInput, setApiKeyInput] = useState('');
+  const [appIdInput, setAppIdInput] = useState('');
+  const [senderIdInput, setSenderIdInput] = useState('');
+  const [recaptchaInput, setRecaptchaInput] = useState('');
+  const [configError, setConfigError] = useState<string | null>(null);
+
   const isLoading = authLoading || signingIn;
+
+  function handleSaveConfig(e: React.FormEvent) {
+    e.preventDefault();
+    const cleanKey = apiKeyInput.trim();
+    const cleanAppId = appIdInput.trim();
+    if (!cleanKey || !cleanAppId) {
+      setConfigError('Firebase Web API Key and App ID are required.');
+      return;
+    }
+    setConfigError(null);
+    configureFirebaseRuntime({
+      apiKey: cleanKey,
+      appId: cleanAppId,
+      messagingSenderId: senderIdInput.trim() || undefined,
+      recaptchaSiteKey: recaptchaInput.trim() || undefined,
+    });
+    setShowConfigForm(false);
+  }
 
   return (
     <div
@@ -85,17 +113,67 @@ export function AuthPage() {
           </div>
 
           {!firebaseConfigured && (
-            <div className="w-full mb-4 p-3 rounded-xl bg-amberTint border border-[#FDE68A] text-left flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-amberText shrink-0 mt-0.5" />
-              <div className="text-xs text-[#78350F] leading-relaxed">
-                <p className="font-bold">Firebase Web Credentials Required</p>
-                <p className="mt-0.5">
-                  Copy <code>web/.env.example</code> to <code>web/.env</code> and add your
-                  Firebase Web App keys for project{' '}
-                  <code>gen-lang-client-0384744545</code> to enable Google Sign-In,
-                  Firestore, Storage, and Gemini AI.
-                </p>
+            <div className="w-full mb-4 p-3 rounded-xl bg-amberTint border border-[#FDE68A] text-left space-y-2">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-amberText shrink-0 mt-0.5" />
+                <div className="text-xs text-[#78350F] leading-relaxed">
+                  <p className="font-bold">Firebase Web Credentials Required</p>
+                  <p className="mt-0.5">
+                    Set <code>VITE_FIREBASE_*</code> in <code>web/.env</code> (or AI Studio
+                    Secrets) for project <code>gen-lang-client-0384744545</code>, or connect
+                    below for this browser session.
+                  </p>
+                </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => setShowConfigForm((v) => !v)}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                {showConfigForm ? 'Hide Web Config Form' : 'Enter Firebase Web Config'}
+              </button>
+
+              {showConfigForm && (
+                <form onSubmit={handleSaveConfig} className="space-y-2 pt-1">
+                  <input
+                    type="text"
+                    value={apiKeyInput}
+                    onChange={(e) => setApiKeyInput(e.target.value)}
+                    placeholder="Web API Key *"
+                    className="w-full h-9 rounded-lg border border-borderLight bg-white px-2.5 text-xs text-textPrimary focus:outline-none focus:border-primary"
+                  />
+                  <input
+                    type="text"
+                    value={appIdInput}
+                    onChange={(e) => setAppIdInput(e.target.value)}
+                    placeholder="Web App ID (1:...:web:...) *"
+                    className="w-full h-9 rounded-lg border border-borderLight bg-white px-2.5 text-xs text-textPrimary focus:outline-none focus:border-primary"
+                  />
+                  <input
+                    type="text"
+                    value={senderIdInput}
+                    onChange={(e) => setSenderIdInput(e.target.value)}
+                    placeholder="Messaging Sender ID (optional)"
+                    className="w-full h-9 rounded-lg border border-borderLight bg-white px-2.5 text-xs text-textPrimary focus:outline-none focus:border-primary"
+                  />
+                  <input
+                    type="text"
+                    value={recaptchaInput}
+                    onChange={(e) => setRecaptchaInput(e.target.value)}
+                    placeholder="reCAPTCHA v3 Site Key (optional)"
+                    className="w-full h-9 rounded-lg border border-borderLight bg-white px-2.5 text-xs text-textPrimary focus:outline-none focus:border-primary"
+                  />
+                  {configError && <p className="text-[11px] text-redText">{configError}</p>}
+                  <button
+                    type="submit"
+                    className="w-full h-9 rounded-lg bg-primary text-white text-xs font-bold hover:bg-[#1E4AC0]"
+                  >
+                    Connect Firebase Web App
+                  </button>
+                </form>
+              )}
             </div>
           )}
 
