@@ -23,6 +23,22 @@ export interface RuntimeFirebaseWebConfig {
   recaptchaSiteKey?: string;
 }
 
+declare global {
+  interface Window {
+    __JANSETU_ENV__?: Partial<Record<string, string>>;
+  }
+}
+
+function readEnv(key: string): string {
+  const viteValue = (import.meta.env[key] as string | undefined)?.trim();
+  if (viteValue) return viteValue;
+  if (typeof window !== 'undefined') {
+    const runtimeValue = window.__JANSETU_ENV__?.[key]?.trim();
+    if (runtimeValue) return runtimeValue;
+  }
+  return '';
+}
+
 function readRuntimeConfig(): Partial<RuntimeFirebaseWebConfig> {
   if (typeof window === 'undefined') return {};
   try {
@@ -38,35 +54,35 @@ function readRuntimeConfig(): Partial<RuntimeFirebaseWebConfig> {
 function resolveEffectiveConfig() {
   const runtime = readRuntimeConfig();
   const projectId =
-    (import.meta.env.VITE_FIREBASE_PROJECT_ID ?? '').trim() ||
+    readEnv('VITE_FIREBASE_PROJECT_ID') ||
     runtime.projectId?.trim() ||
     DEFAULT_PROJECT_ID;
 
   return {
-    apiKey: (import.meta.env.VITE_FIREBASE_API_KEY ?? '').trim() || runtime.apiKey?.trim() || '',
+    apiKey: readEnv('VITE_FIREBASE_API_KEY') || runtime.apiKey?.trim() || '',
     authDomain:
-      (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN ?? '').trim() ||
+      readEnv('VITE_FIREBASE_AUTH_DOMAIN') ||
       runtime.authDomain?.trim() ||
       `${projectId}.firebaseapp.com`,
     projectId,
     storageBucket:
-      (import.meta.env.VITE_FIREBASE_STORAGE_BUCKET ?? '').trim() ||
+      readEnv('VITE_FIREBASE_STORAGE_BUCKET') ||
       runtime.storageBucket?.trim() ||
       DEFAULT_STORAGE_BUCKET,
     messagingSenderId:
-      (import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID ?? '').trim() ||
+      readEnv('VITE_FIREBASE_MESSAGING_SENDER_ID') ||
       runtime.messagingSenderId?.trim() ||
       DEFAULT_MESSAGING_SENDER_ID,
     appId:
-      (import.meta.env.VITE_FIREBASE_APP_ID ?? '').trim() ||
+      readEnv('VITE_FIREBASE_APP_ID') ||
       runtime.appId?.trim() ||
       DEFAULT_APP_ID,
     databaseId:
-      (import.meta.env.VITE_FIREBASE_DATABASE_ID ?? '').trim() ||
+      readEnv('VITE_FIREBASE_DATABASE_ID') ||
       runtime.databaseId?.trim() ||
       DEFAULT_DATABASE_ID,
     recaptchaSiteKey:
-      (import.meta.env.VITE_FIREBASE_RECAPTCHA_SITE_KEY ?? '').trim() ||
+      readEnv('VITE_FIREBASE_RECAPTCHA_SITE_KEY') ||
       runtime.recaptchaSiteKey?.trim() ||
       '',
   };
@@ -118,7 +134,7 @@ export function getFirebaseApp(): FirebaseApp | null {
 
   if (!appCheckInitialized && typeof window !== 'undefined') {
     appCheckInitialized = true;
-    const debugToken = (import.meta.env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN ?? '').trim();
+    const debugToken = readEnv('VITE_FIREBASE_APPCHECK_DEBUG_TOKEN');
     if (debugToken) {
       (window as unknown as Record<string, unknown>).FIREBASE_APPCHECK_DEBUG_TOKEN =
         debugToken === 'true' ? true : debugToken;
