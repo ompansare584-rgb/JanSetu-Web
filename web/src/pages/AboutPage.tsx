@@ -1,5 +1,6 @@
 import { Code2, GraduationCap, Shield } from 'lucide-react';
 import { useJanSetu } from '../context/JanSetuContext';
+import { JanSetuLogo } from '../components/JanSetuLogo';
 import { t } from '../localization/translations';
 
 export function AboutPage() {
@@ -8,13 +9,7 @@ export function AboutPage() {
   return (
     <div data-testid="about_screen" className="p-4 space-y-4 pb-10">
       <div className="flex items-center gap-3 pt-1">
-        <div className="w-[52px] h-[52px] rounded-[14px] bg-primary flex items-center justify-center overflow-hidden p-1.5 shrink-0">
-          <img
-            src="/assets/ic_jansetu_logo.jpg"
-            alt="JanSetu Logo"
-            className="w-full h-full object-contain rounded-lg"
-          />
-        </div>
+        <JanSetuLogo size="lg" variant="full" />
         <div>
           <h1 className="text-xl font-extrabold text-deepBlue">
             {t('app_name', language)}

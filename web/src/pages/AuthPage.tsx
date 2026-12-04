@@ -9,6 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useJanSetu } from '../context/JanSetuContext';
+import { JanSetuLogo } from '../components/JanSetuLogo';
 import { APP_LANGUAGES, t } from '../localization/translations';
 
 export function AuthPage() {
@@ -78,13 +79,7 @@ export function AuthPage() {
         </div>
 
         <div className="w-full bg-white border border-borderLight rounded-[20px] p-6 flex flex-col items-center text-center">
-          <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center overflow-hidden p-1.5">
-            <img
-              src="/assets/ic_jansetu_logo.jpg"
-              alt="JanSetu Logo"
-              className="w-full h-full object-contain rounded-lg"
-            />
-          </div>
+          <JanSetuLogo size="xl" variant="full" />
 
           <h1 className="mt-3.5 text-2xl font-extrabold text-deepBlue">
             {t('app_name', language)}

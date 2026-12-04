@@ -28,6 +28,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useJanSetu } from '../context/JanSetuContext';
+import { JanSetuLogo } from './JanSetuLogo';
 import { APP_LANGUAGES, t } from '../localization/translations';
 import {
   type AiAnalysisResult,
@@ -205,9 +206,7 @@ export function CitizenTopBar() {
   return (
     <header className="sticky top-0 z-30 bg-white border-b border-borderLight h-14 px-4 flex items-center justify-between">
       <Link to="/" className="flex items-center gap-2.5 min-h-[44px]">
-        <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shrink-0">
-          <Building2 className="w-4 h-4 text-white" />
-        </div>
+        <JanSetuLogo size="sm" variant="emblem" />
         <span className="text-[17px] font-bold text-deepBlue tracking-tight">
           {t('app_name', language)}
         </span>
@@ -311,9 +310,7 @@ export function CitizenShell({ children }: { children: React.ReactNode }) {
       {/* Tablet/Desktop Left Navigation Rail */}
       <aside className="hidden md:flex md:flex-col md:w-20 lg:w-56 shrink-0 bg-white border-r border-borderLight sticky top-0 h-screen">
         <div className="h-14 px-4 flex items-center gap-2.5 border-b border-borderLight">
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shrink-0">
-            <Building2 className="w-4 h-4 text-white" />
-          </div>
+          <JanSetuLogo size="sm" variant="emblem" />
           <span className="hidden lg:block text-[17px] font-bold text-deepBlue">
             {t('app_name', language)}
           </span>

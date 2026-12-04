@@ -21,6 +21,7 @@ import {
   UserCircle,
 } from 'lucide-react';
 import { useJanSetu } from '../context/JanSetuContext';
+import { JanSetuLogo } from '../components/JanSetuLogo';
 import { APP_LANGUAGES, t } from '../localization/translations';
 import { updateClusterStatus } from '../services/repository';
 import {
@@ -373,9 +374,7 @@ export function OfficerDashboardPage() {
       <aside className="hidden lg:flex lg:flex-col lg:w-[230px] shrink-0 bg-deepBlue text-white p-4 justify-between sticky top-0 h-screen">
         <div>
           <div className="flex items-center gap-2.5 pb-6">
-            <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center">
-              <Building2 className="w-5 h-5 text-white" />
-            </div>
+            <JanSetuLogo size="md" variant="emblem" />
             <span className="text-lg font-bold tracking-tight">JanSetu</span>
           </div>
 

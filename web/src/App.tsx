@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { Building2 } from 'lucide-react';
 import { JanSetuProvider, useJanSetu } from './context/JanSetuContext';
 import { CitizenShell } from './components/CommonUi';
+import { JanSetuLogo } from './components/JanSetuLogo';
 import { AboutPage } from './pages/AboutPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { AuthPage } from './pages/AuthPage';
@@ -20,9 +20,7 @@ function AppRoutes() {
   if (authLoading) {
     return (
       <div className="min-h-screen bg-mainBg flex flex-col items-center justify-center p-6 gap-4">
-        <div className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center shadow-sm">
-          <Building2 className="w-6 h-6 text-white" />
-        </div>
+        <JanSetuLogo size="lg" variant="full" />
         <div className="w-7 h-7 border-[3px] border-primary/25 border-t-primary rounded-full animate-spin" />
         <p className="text-xs font-semibold text-textSecondary">
           Initializing JanSetu 2.0...
