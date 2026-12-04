@@ -8,17 +8,22 @@ import { type FirebaseStorage, getStorage } from 'firebase/storage';
 const DEFAULT_PROJECT_ID = 'gen-lang-client-0384744545';
 const DEFAULT_DATABASE_ID = 'ai-studio-android-jansetu-af8663c9-c657-4ab7-ab57-d87c64bd00e1';
 const DEFAULT_STORAGE_BUCKET = 'gen-lang-client-0384744545.firebasestorage.app';
+const DEFAULT_API_KEY = 'AIzaSyDf6X0pvsMsJ-jVpYcXEIEUuqkIRsZZTjk';
+const DEFAULT_MESSAGING_SENDER_ID = '321100812093';
+const DEFAULT_APP_ID = '1:321100812093:web:3062b1fa7d721f8db23f54';
 
 const firebaseConfig = {
-  apiKey: (import.meta.env.VITE_FIREBASE_API_KEY ?? '').trim(),
+  apiKey: (import.meta.env.VITE_FIREBASE_API_KEY ?? '').trim() || DEFAULT_API_KEY,
   authDomain:
     (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN ?? '').trim() ||
     `${DEFAULT_PROJECT_ID}.firebaseapp.com`,
   projectId: (import.meta.env.VITE_FIREBASE_PROJECT_ID ?? '').trim() || DEFAULT_PROJECT_ID,
   storageBucket:
     (import.meta.env.VITE_FIREBASE_STORAGE_BUCKET ?? '').trim() || DEFAULT_STORAGE_BUCKET,
-  messagingSenderId: (import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID ?? '').trim(),
-  appId: (import.meta.env.VITE_FIREBASE_APP_ID ?? '').trim(),
+  messagingSenderId:
+    (import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID ?? '').trim() ||
+    DEFAULT_MESSAGING_SENDER_ID,
+  appId: (import.meta.env.VITE_FIREBASE_APP_ID ?? '').trim() || DEFAULT_APP_ID,
 };
 
 const databaseId =
