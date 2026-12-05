@@ -157,7 +157,7 @@ export function AuthPage() {
                     type="text"
                     value={recaptchaInput}
                     onChange={(e) => setRecaptchaInput(e.target.value)}
-                    placeholder="reCAPTCHA v3 Site Key (optional)"
+                    placeholder="reCAPTCHA Enterprise Site Key (optional)"
                     className="w-full h-9 rounded-lg border border-borderLight bg-white px-2.5 text-xs text-textPrimary focus:outline-none focus:border-primary"
                   />
                   {configError && <p className="text-[11px] text-redText">{configError}</p>}

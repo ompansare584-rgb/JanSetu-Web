@@ -1,6 +1,6 @@
 import { type FirebaseApp, getApp, getApps, initializeApp } from 'firebase/app';
 import { getAI, GoogleAIBackend, type AI } from 'firebase/ai';
-import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import { type Auth, getAuth } from 'firebase/auth';
 import { type Firestore, getFirestore } from 'firebase/firestore';
 import { type FirebaseStorage, getStorage } from 'firebase/storage';
@@ -143,12 +143,16 @@ export function getFirebaseApp(): FirebaseApp | null {
     if (cfg.recaptchaSiteKey) {
       try {
         initializeAppCheck(cachedApp, {
-          provider: new ReCaptchaV3Provider(cfg.recaptchaSiteKey),
+          provider: new ReCaptchaEnterpriseProvider(cfg.recaptchaSiteKey),
           isTokenAutoRefreshEnabled: true,
         });
       } catch (err) {
         console.warn('[AppCheck] Initialization skipped or failed:', err);
       }
+    } else {
+      console.warn(
+        '[AppCheck] VITE_FIREBASE_RECAPTCHA_SITE_KEY is not set; App Check was not initialized.',
+      );
     }
   }
 
